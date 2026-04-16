@@ -1,0 +1,53 @@
+#include <iostream>
+#include <opencv2/opencv.hpp>
+#include <zbar.h>
+
+using namespace std;
+using namespace cv;
+using namespace zbar;
+
+int main(int argc, char* argv[])
+{
+    // Check input
+    if (argc < 2) {
+        cout << "Usage: ./scanner <image_path>" << endl;
+        return -1;
+    }
+
+    // Load image
+    Mat image = imread(argv[1]);
+    if (image.empty()) {
+        cout << "Error loading image!" << endl;
+        return -1;
+    }
+
+    // Convert to grayscale
+    Mat gray;
+    cvtColor(image, gray, COLOR_BGR2GRAY);
+
+    // Initialize scanner
+    ImageScanner scanner;
+    scanner.set_config(ZBAR_NONE, ZBAR_CFG_ENABLE, 1);
+
+    // Convert image to ZBar format
+    Image zbarImage(gray.cols, gray.rows, "Y800", gray.data, gray.cols * gray.rows);
+
+    // Scan the image
+    int n = scanner.scan(zbarImage);
+
+    // Output results
+    for (Image::SymbolIterator symbol = zbarImage.symbol_begin();
+         symbol != zbarImage.symbol_end();
+         ++symbol)
+    {
+        cout << "Type: " << symbol->get_type_name() << endl;
+        cout << "Data: " << symbol->get_data() << endl;
+        cout << "--------------------------" << endl;
+    }
+
+    if (n == 0) {
+        cout << "No QR/Barcode detected!" << endl;
+    }
+
+    return 0;
+}
